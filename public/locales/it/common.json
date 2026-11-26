@@ -1080,5 +1080,6 @@
   "error": "Non è stato possibile completare il caricamento del progetto. Riprova.",
   "retry": "Riprova",
   "progress": "Caricamento del progetto"
-}
+},
+  "uploadAuthenticationRequired": "Non è stato possibile rinnovare la sessione. Accedi nuovamente e riapri il progetto per verificarne lo stato. L’elaborazione può continuare in background: non ricaricare il file."
 }

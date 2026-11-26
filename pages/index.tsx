@@ -1,3 +1,4 @@
+import { requestTopicStatus, TopicStatusAuthError } from "../utils/topicStatusRequest"
 import { acquisitionReports, uploadPublished, incompleteUploadDiagnostic, type AcquisitionReport } from "../utils/uploadAcquisition"
 import { generationResponseError } from "../utils/generationError"
 import { readChatStream } from "../utils/chatStream"
@@ -2300,20 +2301,6 @@ async function pollTopicStatus(projectId:string, uploadSessionId?: string, modul
   const pollRunId = pollingRunRef.current + 1
   pollingRunRef.current = pollRunId
 
-  const { data:sessionData } = await supabase.auth.getSession()
-  const token = sessionData.session?.access_token
-  uploadFlightLog(flightSessionId, "Polling started", {
-    pollRunId,
-    projectId,
-    authTokenAvailable: Boolean(token)
-  })
-
-  if(!token) {
-    uploadFlightLog(flightSessionId, "Polling stopped because missing token")
-    setUploadNotice("failed")
-    return
-  }
-
   let attempts = 0
   const maxPollingMs = 60 * 60 * 1000
   const pollingStartedAt = Date.now()
@@ -2427,15 +2414,8 @@ async function pollTopicStatus(projectId:string, uploadSessionId?: string, modul
       requestUrl
     })
     
-    const res = await fetch(
-      requestUrl,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
-      }
-    )
+    const res = await requestTopicStatus(requestUrl, supabase.auth)
+    if (resolved || pollRunId !== pollingRunRef.current) return
     uploadFlightLog(flightSessionId, "Poll HTTP response", {
       pollNumber: attempts,
       httpStatus: res.status,
@@ -2544,6 +2524,21 @@ async function pollTopicStatus(projectId:string, uploadSessionId?: string, modul
         resolvePolling("completed")
 
       } catch(err){
+      if (resolved || pollRunId !== pollingRunRef.current) return
+      if (err instanceof TopicStatusAuthError) {
+        stopPolling("authentication-required")
+        pollingRunRef.current = pollRunId + 1
+        setUploading(false)
+        setUploadWorkflowActive(false)
+        setUploadLog("")
+        setProjectReadyVisible(false)
+        uploadSessionRef.current = null
+        resolvePolling("authentication-required")
+        window.alert(i18n.t("uploadAuthenticationRequired"))
+        void router.push("/login")
+        return
+      }
+
 
         console.error("❌ FINAL LOAD TOPICS FAILED:", err)
         uploadFlightError(flightSessionId, "FINAL LOAD TOPICS FAILED", err)
@@ -2663,14 +2658,9 @@ async function pollTopicStatus(projectId:string, uploadSessionId?: string, modul
 
     } finally {
       isPolling = false
-    }
-
-    if (!resolved && pollRunId === pollingRunRef.current) {
-      uploadFlightLog(flightSessionId, "Retry timer armed", {
-        retryDelayMs: 3000,
-        nextPollNumber: attempts + 1
-      })
-      pollingRef.current = setTimeout(checkTopicStatus, 3000)
+      if (!resolved && pollRunId === pollingRunRef.current) {
+        pollingRef.current = setTimeout(checkTopicStatus, 3000)
+      }
     }
   }
 

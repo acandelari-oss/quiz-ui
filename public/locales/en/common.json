@@ -1080,5 +1080,6 @@
   "error": "We couldn’t finish opening your project. Please try again.",
   "retry": "Retry",
   "progress": "Loading project"
-}
+},
+  "uploadAuthenticationRequired": "Your session could not be renewed. Please sign in again and reopen the project to check its status. Processing may continue in the background; do not upload the file again."
 }
