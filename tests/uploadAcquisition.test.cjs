@@ -60,7 +60,7 @@ test('visual uncertainty alone is not a reading error; parser and OCR problems s
  assert.equal(sandbox.exports.acquisitionReadingErrors({...report, units:[{status:'failed',reasons:['parser_error','ocr_error']}]}),1);
 });
 
-test('real DOUNO namespace renders English and Italian summaries, diagnostics and lifecycle states', async () => {
+test('real DOUNO namespace renders English and Italian summaries and lifecycle states without diagnostic details', async () => {
  const React = require('react');
  const {renderToStaticMarkup} = require('react-dom/server');
  const {I18nextProvider} = require('react-i18next');
@@ -76,7 +76,7 @@ test('real DOUNO namespace renders English and Italian summaries, diagnostics an
    assert.ok(pending.includes(locale.processing));
    assert.ok(!pending.includes(locale.completed_with_warnings));
    assert.ok(pending.includes(`${locale.pagesProcessed}: <strong>10</strong>`));
-   assert.ok(pending.includes(`${locale.readingErrors}: <strong>0</strong>`));
+   assert.ok(!pending.includes(locale.readingErrors));
    assert.ok(pending.includes(locale.visualNotice));
    assert.ok(!pending.includes(`${locale.page}: 2`));
    assert.ok(!pending.includes('<details'));
@@ -89,16 +89,16 @@ test('real DOUNO namespace renders English and Italian summaries, diagnostics an
    assert.ok(render({...visual,status:'completed',units:[]},'completed').includes(locale.completed));
    const failed = render({...report,accepted:false},'processing');
    assert.ok(failed.includes(locale.failed));
-   assert.ok(failed.includes(locale.reasons.ocr_error));
-   assert.ok(failed.includes(`${locale.readingErrors}: <strong>1</strong>`));
+   assert.ok(!failed.includes(locale.reasons.ocr_error));
+   assert.ok(!failed.includes(locale.readingErrors));
    assert.ok(!failed.includes(locale.visualNotice));
    const detailed = render({...report, units:[
      {number:3,status:'failed',reasons:['parser_error'],better_copy:true},
      {number:4,status:'blank',reasons:[],better_copy:false},
      {number:5,status:'partial',reasons:['unsupported_embedded_content'],better_copy:false}
    ],limitations:[{reason:'classification_exclusion',unit:3},'short_text_activity_limit']},'failed');
-   assert.ok(detailed.includes('<details') && detailed.includes('<summary'));
-   for (const value of [locale.reasons.parser_error,locale.blank,locale.reasons.unsupported_embedded_content,locale.reasons.classification_exclusion,locale.reasons.short_text_activity_limit,locale.betterCopy]) assert.ok(detailed.includes(value));
+   assert.ok(!detailed.includes('<details') && !detailed.includes('<summary'));
+   for (const value of [locale.reasons.parser_error,locale.blank,locale.reasons.unsupported_embedded_content,locale.reasons.classification_exclusion,locale.reasons.short_text_activity_limit,locale.betterCopy]) assert.ok(!detailed.includes(value));
    const docx=render({...visual,total:null,unit_kind:'document'},'processing');
    assert.ok(docx.includes(locale.noPageCount));
    assert.ok(!docx.includes(`${locale.pagesProcessed}:`));
@@ -106,7 +106,7 @@ test('real DOUNO namespace renders English and Italian summaries, diagnostics an
  await i18n.changeLanguage('en');
 });
 
-test('42 graphics flags are grouped as information; mixed failures and short-text details remain separate', async () => {
+test('42 graphics flags are grouped as information; mixed diagnostic details stay hidden', async () => {
  const React = require('react');
  const {renderToStaticMarkup} = require('react-dom/server');
  const {I18nextProvider} = require('react-i18next');
@@ -121,7 +121,7 @@ test('42 graphics flags are grouped as information; mixed failures and short-tex
    await i18n.changeLanguage(language);
    const locale=JSON.parse(fs.readFileSync(`public/locales/${language}/common.json`)).acquisition;
    const html=render(graphics);
-   assert.ok(html.includes(`${locale.readingErrors}: <strong>0</strong>`));
+   assert.ok(!html.includes(locale.readingErrors));
    assert.equal(html.split(locale.visualNotice).length-1,1);
    assert.ok(!html.includes('<details'));
    assert.ok(!html.includes('42'));
@@ -141,15 +141,11 @@ test('42 graphics flags are grouped as information; mixed failures and short-tex
    const mixedHtml=render(mixed);
    assert.equal(JSON.stringify(mixed),originalMixed);
    assert.equal(mixedHtml.split(locale.visualNotice).length-1,1);
-   assert.ok(mixedHtml.includes(`${locale.readingErrors}: <strong>3</strong>`));
-   const diagnostics=mixedHtml.match(/<details data-acquisition-details="diagnostics"[^>]*>(.*?)<\/details>/s)[1];
-   for(const [number,reason] of [[3,'parser_error'],[4,'ocr_error'],[5,'no_recoverable_text'],[17,'short_text_activity_limit'],[21,'short_text_activity_limit'],[27,'short_text_activity_limit'],[38,'short_text_activity_limit']]) {
-     assert.ok(diagnostics.includes(`${locale.page} ${number}:`));
-     assert.ok(diagnostics.includes(locale.reasons[reason]));
+   assert.ok(!mixedHtml.includes(locale.readingErrors));
+   assert.ok(!mixedHtml.includes('<details'));
+   for (const reason of ['parser_error', 'ocr_error', 'no_recoverable_text', 'short_text_activity_limit']) {
+     assert.ok(!mixedHtml.includes(locale.reasons[reason]));
    }
-   assert.ok(!diagnostics.includes(locale.reasons.unresolved_visuals));
-   assert.equal((diagnostics.match(/<li /g)||[]).length,7);
-   assert.equal(diagnostics.split(locale.reasons.short_text_activity_limit).length-1,4);
    assert.ok(!mixedHtml.includes('data-acquisition-details="graphics"'));
    assert.ok(!mixedHtml.includes('42'));
    assert.ok(render(mixed,'processing').includes(locale.processing));
