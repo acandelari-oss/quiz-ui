@@ -1,3 +1,5 @@
+import SelectedUploadFiles from "./ui/SelectedUploadFiles"
+import { appendUploadFiles } from "../utils/selectedUploadFiles"
 import DocumentTaxonomyControls from "./DocumentTaxonomyControls"
 import type { AcquisitionReport } from "../utils/uploadAcquisition";
 import UploadAcquisitionResults from "./ui/UploadAcquisitionResults";
@@ -223,8 +225,9 @@ const [loadProjectSearch, setLoadProjectSearch] = useState("")
 }, [uploading, generatingFlashcards, generatingQuiz]); // <--- Fondamentale che ci siano tutte!
 
 const handleWorkspaceFileSelection = (fileList: FileList | null) => {
-  if (!fileList || !setFiles) return
-  setFiles(fileList)
+  if (!fileList || !setFiles || uploadWorkflowActive) return
+  const incoming = Array.from(fileList)
+  setFiles((current: File[] | null) => appendUploadFiles(current, incoming))
 }
 
 const openWorkspaceFileBrowser = () => {
@@ -897,7 +900,7 @@ return (
         type="file"
         multiple
         accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        onChange={(event) => handleWorkspaceFileSelection(event.target.files)}
+        onChange={(event) => { handleWorkspaceFileSelection(event.target.files); event.target.value = "" } }
         style={{ display: "none" }}
       />
 
@@ -954,77 +957,7 @@ return (
       </div>
     </div>
 
-    <div style={{
-      borderRadius: 20,
-      border: "1px solid rgba(148, 163, 184, 0.16)",
-      background: "linear-gradient(145deg, rgba(15,23,42,0.82), rgba(15,23,42,0.54))",
-      padding: 18,
-      marginBottom: 18
-    }}>
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        color: "white",
-        fontWeight: 850,
-        fontSize: 20,
-        marginBottom: 14
-      }}>
-        <FileType size={24} color="#8b5cf6" />
-        Supported Study Materials
-      </div>
-
-      <div className="upload-material-grid" style={{
-        overflow: "hidden",
-        borderRadius: 16,
-        border: "1px solid rgba(148, 163, 184, 0.12)"
-      }}>
-        {[
-          { ext: ".pdf", name: "PDF Documents", icon: <FileText size={42} />, color: "#ef4444", active: true },
-          { ext: ".docx", name: "Microsoft Word", icon: <FileType size={42} />, color: "#3b82f6", active: true },
-          { ext: ".pptx", name: "PowerPoint", icon: <Presentation size={42} />, color: "#f97316", active: true },
-          { ext: ".txt", name: "Plain Text", icon: <NotebookText size={42} />, color: "#22d3ee", active: false },
-          { ext: ".md", name: "Markdown", icon: <FileText size={42} />, color: "#34d399", active: false }
-        ].map((material, index) => (
-          <div
-            key={material.ext}
-            style={{
-              minHeight: 150,
-              padding: "22px 14px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              textAlign: "center",
-              color: material.active ? "#e5e7eb" : "rgba(229,231,235,0.58)",
-              background: index % 2 === 0 ? "rgba(15, 23, 42, 0.34)" : "rgba(30, 41, 59, 0.24)",
-              borderRight: index < 4 ? "1px solid rgba(148, 163, 184, 0.12)" : "none"
-            }}
-          >
-            <div style={{ color: material.color, opacity: material.active ? 1 : 0.65 }}>
-              {material.icon}
-            </div>
-            <div style={{ color: "white", fontWeight: 900, fontSize: 18 }}>{material.ext}</div>
-            <div style={{ fontSize: 14 }}>{material.name}</div>
-            {!material.active && (
-              <div style={{
-                marginTop: 2,
-                padding: "3px 10px",
-                borderRadius: 999,
-                color: "#c4b5fd",
-                background: "rgba(124, 58, 237, 0.14)",
-                border: "1px solid rgba(168, 85, 247, 0.45)",
-                fontSize: 12,
-                fontWeight: 800
-              }}>
-                Coming soon
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+    <SelectedUploadFiles files={files} setFiles={setFiles} disabled={uploadWorkflowActive} />
 
     <div className="upload-tips-grid" style={{
       borderRadius: 20,
@@ -2419,8 +2352,9 @@ function LoadProjectWorkspace({
   }
 
   const handleFileSelection = (fileList: FileList | null) => {
-    if (!fileList || !setFiles) return
-    setFiles(fileList)
+    if (!fileList || !setFiles || uploadWorkflowActive) return
+    const incoming = Array.from(fileList)
+    setFiles((current: File[] | null) => appendUploadFiles(current, incoming))
   }
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -2740,7 +2674,7 @@ function LoadProjectWorkspace({
                   type="file"
                   multiple
                   accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                  onChange={(event) => handleFileSelection(event.target.files)}
+                  onChange={(event) => { handleFileSelection(event.target.files); event.target.value = "" } }
                   style={{ display: "none" }}
                 />
                 <UploadCloud className="mobile-dropzone-extra" size={42} color="#8b5cf6" />
@@ -2798,6 +2732,7 @@ function LoadProjectWorkspace({
                     : "Supported formats: PDF, DOCX, PPTX"}
                 </div>
               </div>
+              <div style={{ gridColumn: "1 / -1", minWidth: 0 }}><SelectedUploadFiles files={files} setFiles={setFiles} disabled={uploadWorkflowActive} /></div>
               {uploadDestinationControl}
               <div className="setup-card-grid module-name-and-note" style={{
                 gridColumn: "span 2",
@@ -3068,8 +3003,9 @@ function ProjectSetupWorkspace({
   }
 
   const handleFileSelection = (fileList: FileList | null) => {
-    if (!fileList || !setFiles) return
-    setFiles(fileList)
+    if (!fileList || !setFiles || uploadWorkflowActive) return
+    const incoming = Array.from(fileList)
+    setFiles((current: File[] | null) => appendUploadFiles(current, incoming))
   }
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -3078,13 +3014,6 @@ function ProjectSetupWorkspace({
     handleFileSelection(event.dataTransfer.files)
   }
 
-  const materialCards = [
-    { ext: ".pdf", name: "PDF Documents", icon: <FileText size={36} />, color: "#ef4444", active: true },
-    { ext: ".docx", name: "Microsoft Word", icon: <FileType size={36} />, color: "#3b82f6", active: true },
-    { ext: ".pptx", name: "PowerPoint", icon: <Presentation size={36} />, color: "#f97316", active: true },
-    { ext: ".txt", name: "Plain Text", icon: <NotebookText size={36} />, color: "#22d3ee", active: false },
-    { ext: ".md", name: "Markdown", icon: <FileText size={36} />, color: "#34d399", active: false }
-  ]
 
   const tipCards = [
     {
@@ -3358,7 +3287,7 @@ function ProjectSetupWorkspace({
               type="file"
               multiple
               accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              onChange={(event) => handleFileSelection(event.target.files)}
+              onChange={(event) => { handleFileSelection(event.target.files); event.target.value = "" } }
               style={{ display: "none" }}
             />
             <UploadCloud className="mobile-dropzone-extra" size={42} color="#8b5cf6" />
@@ -3398,50 +3327,7 @@ function ProjectSetupWorkspace({
           </div>
         </div>
 
-        <div style={{ color: "#cbd5e1", fontWeight: 850, fontSize: 16, marginBottom: 12 }}>
-          Supported file types
-        </div>
-        <div className="upload-material-grid" style={{
-          overflow: "hidden",
-          borderRadius: 16,
-          border: "1px solid rgba(148, 163, 184, 0.12)"
-        }}>
-          {materialCards.map((material, index) => (
-            <div
-              key={material.ext}
-              style={{
-                minHeight: 126,
-                padding: "18px 12px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 7,
-                textAlign: "center",
-                color: material.active ? "#e5e7eb" : "rgba(229,231,235,0.58)",
-                background: index % 2 === 0 ? "rgba(15, 23, 42, 0.34)" : "rgba(30, 41, 59, 0.24)",
-                borderRight: index < materialCards.length - 1 ? "1px solid rgba(148, 163, 184, 0.12)" : "none"
-              }}
-            >
-              <div style={{ color: material.color, opacity: material.active ? 1 : 0.65 }}>{material.icon}</div>
-              <div style={{ color: "white", fontWeight: 900, fontSize: 16 }}>{material.ext}</div>
-              <div style={{ fontSize: 13 }}>{material.name}</div>
-              {!material.active && (
-                <div style={{
-                  padding: "3px 10px",
-                  borderRadius: 999,
-                  color: "#c4b5fd",
-                  background: "rgba(124, 58, 237, 0.14)",
-                  border: "1px solid rgba(168, 85, 247, 0.45)",
-                  fontSize: 11,
-                  fontWeight: 800
-                }}>
-                  Coming soon
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <SelectedUploadFiles files={files} setFiles={setFiles} disabled={uploadWorkflowActive} />
       </div>
 
       <section className="mobile-card-compact" aria-labelledby="module-setup-heading" style={{

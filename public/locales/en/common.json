@@ -1,4 +1,5 @@
 {
+  "quiz": { "elapsed": "Elapsed", "answered": "Answered" },
   "oralRecording": {"record": "Record answer", "stop": "Stop recording", "clear": "Clear text", "completed": "Oral Exam session completed."},
   "generationErrors": {
     "quiz": "Quiz generation failed",

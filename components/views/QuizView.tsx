@@ -67,22 +67,16 @@ export default function QuizView({
         >
           <span>
             <span className="quiz-status-mobile-icon">⏱ </span>
-            <span className="quiz-status-desktop-label">Elapsed: </span>
+            <span className="quiz-status-desktop-label">{translate('quiz.elapsed', { defaultValue: 'Elapsed' })}: </span>
             <span style={{ color: quizPacingOverTarget ? "#f87171" : "inherit" }}>
               {formatTime()}
             </span>
           </span>
           <span className="quiz-mobile-answered-inline">
             <span className="quiz-status-mobile-icon">✓ </span>
-            <span className="quiz-status-desktop-label">Answered: </span>
+            <span className="quiz-status-desktop-label">{translate('quiz.answered', { defaultValue: 'Answered' })}: </span>
             {answeredCount} / {quiz.length}
           </span>
-        </div>
-      )}
-
-      {started && !finished && (
-        <div className="quiz-desktop-answered" style={{ marginBottom: 20, color: "#9ca3af" }}>
-          Answered: {answeredCount} / {quiz.length}
         </div>
       )}
 
@@ -351,8 +345,24 @@ ${q.explanation_long || ""}`}
           display: none;
         }
 
+        .quiz-mobile-status {
+          position: sticky;
+          top: 0;
+          z-index: 5;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 16px;
+          padding: 12px 16px;
+          background: #111827;
+          border: 1px solid #374151;
+          border-radius: 10px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+          font-variant-numeric: tabular-nums;
+        }
+
         .quiz-mobile-answered-inline {
-          display: none;
+          display: inline;
         }
 
         @media (max-width: 900px) {
@@ -394,10 +404,6 @@ ${q.explanation_long || ""}`}
 
           .quiz-mobile-answered-inline {
             display: inline;
-          }
-
-          .quiz-desktop-answered {
-            display: none !important;
           }
 
           .quiz-question-block {

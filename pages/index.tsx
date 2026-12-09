@@ -390,7 +390,7 @@ useEffect(() => {
   return () => subscription.unsubscribe()
 }, [])
 
-const [files,setFiles]=useState<FileList|null>(null)
+const [files,setFiles]=useState<File[]|null>(null)
 const [documents,setDocuments]=useState<any[]>([])
 const [topics,setTopics]=useState<any[]>([])
 const [studyModules,setStudyModules]=useState<any[]>([])

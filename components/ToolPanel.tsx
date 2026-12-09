@@ -1,3 +1,5 @@
+import { appendUploadFiles } from "../utils/selectedUploadFiles"
+import SelectedUploadFiles from "./ui/SelectedUploadFiles"
 import OralAudioToggle from "./ui/OralAudioToggle"
 import TopicsView from "./views/TopicsView"
 import React, { useState } from "react"
@@ -436,9 +438,11 @@ priorityCategories = [],
                   type="file"
                   multiple
                   accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                  onChange={(e) => setFiles(e.target.files)}
+                  disabled={uploadWorkflowActive}
+                  onChange={(e) => { const incoming = Array.from(e.target.files || []); setFiles((current: File[] | null) => appendUploadFiles(current, incoming)); e.target.value = "" }}
                   style={input}
                 />
+                <SelectedUploadFiles files={files} setFiles={setFiles} disabled={uploadWorkflowActive} />
                 {uploadDestinationControl}
               <label style={{display:"block", marginTop:10}}>
                   <span style={{display:"block", color:"#cbd5e1", fontSize:13, fontWeight:600, marginBottom:6}}>
@@ -552,11 +556,13 @@ priorityCategories = [],
                 type="file"
                 multiple
                 accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                onChange={(e)=>setFiles(e.target.files)}
+                disabled={uploadWorkflowActive}
+                  onChange={(e) => { const incoming = Array.from(e.target.files || []); setFiles((current: File[] | null) => appendUploadFiles(current, incoming)); e.target.value = "" }}
                 style={input}
               />
 
-              {uploadDestinationControl}
+              <SelectedUploadFiles files={files} setFiles={setFiles} disabled={uploadWorkflowActive} />
+                {uploadDestinationControl}
               <label style={{display:"block", marginTop:10}}>
                 <span style={{display:"block", color:"#cbd5e1", fontSize:13, fontWeight:600, marginBottom:6}}>
                   {continuingExistingModule ? "Current Study Module" : "Study Module name"}

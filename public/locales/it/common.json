@@ -1,4 +1,5 @@
 {
+  "quiz": { "elapsed": "Tempo trascorso", "answered": "Risposte date" },
   "oralRecording": {"record": "Registra risposta", "stop": "Interrompi registrazione", "clear": "Cancella testo", "completed": "Sessione di esame orale completata."},
   "generationErrors": {
     "quiz": "Generazione del quiz non riuscita",
