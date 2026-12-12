@@ -94,7 +94,29 @@ priorityCategories = [],
   const [selectedFiles, setSelectedFiles] = React.useState<File[]>([])
   const [uploadedFiles, setUploadedFiles] = React.useState<File[]>([])
   const topicLabel = selectedTopic || "General";
-  const { t: translate } = useTranslation();
+  const { t: translate, i18n } = useTranslation();
+  const isItalian = i18n.language.startsWith('it')
+  const explicitGenerationScope = activeView === 'quiz' || activeView === 'generate_flashcards'
+  const [expandedCategories, setExpandedCategories] = React.useState<Record<string, boolean>>({})
+  const categoryListId = React.useId()
+  const selectionEntry = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (!explicitGenerationScope) {
+      selectionEntry.current = null
+      return
+    }
+    const key = `${projectId}:${activeView}`
+    if (loadingTopics || !topics?.length || selectionEntry.current === key) return
+    selectionEntry.current = key
+    const allowed = new Set(topics.map((topic: TopicScopeItem) => String(topic.id)))
+    const existing = (selectedTopics || []).filter((topic: TopicScopeItem) => allowed.has(String(topic.id)))
+    const focused = selectedTopic?.id && allowed.has(String(selectedTopic.id)) ? [selectedTopic] : []
+    const chosen = existing.length ? existing : focused.length ? focused : topics
+    const groupKeys = new Set(chosen.map((topic: TopicScopeItem) => `${topic.module_id || 'legacy'}::${topic.category || 'General'}`))
+    setSelectedTopics(topics.filter((topic: TopicScopeItem) => groupKeys.has(`${topic.module_id || 'legacy'}::${topic.category || 'General'}`)))
+  }, [activeView, projectId, loadingTopics, topics, explicitGenerationScope, selectedTopic, selectedTopics, setSelectedTopics])
+  const generationTopics = (selectedTopics || []).filter((topic: TopicScopeItem) =>
+    topic.id && (topics || []).some((available: TopicScopeItem) => String(available.id) === String(topic.id)))
   const [maxQuestions, setMaxQuestions] = useState(5)
   const [sessionDuration, setSessionDuration] = useState(20)
   const [studyConfig, setStudyConfig] = useState({
@@ -217,6 +239,9 @@ priorityCategories = [],
     logCategoryScope(category, categoryTopics)
   }
 
+  const allCategoriesSelected = categoryGroups.every(group => isCategorySelected(group.topics))
+  const noTopicsSelected = generationTopics.length === 0
+
   const renderCategorySelector = (
     label: string,
     accentColor = "#22c55e"
@@ -229,22 +254,50 @@ priorityCategories = [],
         marginBottom: 8,
         display: "block"
       }}>
-        {label}
+        {explicitGenerationScope ? (isItalian ? 'SELEZIONA LE CATEGORIE' : 'SELECT CATEGORIES TO COVER') : label}
       </label>
 
-      <div style={{
-        maxHeight: "250px",
+      {explicitGenerationScope && <div style={{ fontSize: 12, marginBottom: 8 }}>
+        <div>{categoryGroups.filter(group => isCategorySelected(group.topics)).length} / {categoryGroups.length} {isItalian ? 'categorie selezionate' : 'categories selected'}</div>
+        <button type="button" disabled={allCategoriesSelected}
+          style={{ opacity: allCategoriesSelected ? 0.4 : 1, cursor: allCategoriesSelected ? 'default' : 'pointer' }}
+          onClick={() => { setSelectedTopic(null); setSelectedTopics(topics || []) }}>
+          {isItalian ? 'Seleziona tutte' : 'Select all'}
+        </button>{' · '}
+        <button type="button" disabled={noTopicsSelected}
+          style={{ opacity: noTopicsSelected ? 0.4 : 1, cursor: noTopicsSelected ? 'default' : 'pointer' }}
+          onClick={() => { setSelectedTopic(null); setSelectedTopics([]) }}>
+          {isItalian ? 'Deseleziona tutte' : 'Deselect all'}
+        </button>
+        {generationTopics.length === 0 && <div role="status">
+          {isItalian ? 'Seleziona almeno una categoria.' : 'Select at least one category.'}
+        </div>}
+      </div>}
+
+      <div tabIndex={0} role="group"
+        aria-label={isItalian ? 'Categorie disponibili' : 'Available categories'}
+        style={{
+        maxHeight: explicitGenerationScope ? "320px" : "250px",
+        minHeight: 0,
         overflowY: "auto",
+        overscrollBehaviorY: "contain",
+        scrollbarGutter: "stable",
         padding: "10px"
       }}>
-        {categoryGroups.map(({ key, category, moduleId, moduleName, topics: categoryTopics }) => {
+        {categoryGroups.map(({ key, category, moduleId, moduleName, topics: categoryTopics }, categoryIndex) => {
           const selected = isCategorySelected(categoryTopics)
+          const expansionKey = `${projectId}:${activeView}:${key}`
+          const expanded = Boolean(expandedCategories[expansionKey])
+          const listId = `${categoryListId}-${categoryIndex}`
 
           return (
+            <div key={key}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <label
-              key={key}
               style={{
                 display: "flex",
+                flex: 1,
+                minWidth: 0,
                 alignItems: "center",
                 gap: "10px",
                 padding: "6px 0",
@@ -278,6 +331,22 @@ priorityCategories = [],
                 )}
               </span>
             </label>
+            {explicitGenerationScope && <button type="button"
+              aria-expanded={expanded} aria-controls={listId}
+              aria-label={`${expanded ? (isItalian ? 'Nascondi argomenti' : 'Hide topics') : (isItalian ? 'Mostra argomenti' : 'Show topics')}: ${category}`}
+              onClick={() => setExpandedCategories(current => ({ ...current, [expansionKey]: !current[expansionKey] }))}
+              style={{ background: 'transparent', border: 'none',
+                color: '#cbd5e1', padding: '6px 8px', cursor: 'pointer', flexShrink: 0 }}>
+              <span aria-hidden="true">{expanded ? '▾' : '▸'}</span> {categoryTopics.length} {isItalian || categoryTopics.length === 1 ? 'topic' : 'topics'}
+            </button>}
+            </div>
+            {explicitGenerationScope && <ul id={listId} hidden={!expanded}
+              style={{ margin: '4px 0 12px 26px', paddingLeft: 14, color: '#9ca3af', fontSize: 12, lineHeight: 1.5 }}>
+              {categoryTopics.map(topic => <li key={String(topic.id)} style={{ padding: '3px 0', overflowWrap: 'anywhere' }}>
+                {topic.topic || topic.title}
+              </li>)}
+            </ul>}
+            </div>
           )
         })}
       </div>
@@ -735,8 +804,8 @@ priorityCategories = [],
           />
 
           <button
-            onClick={() => generateFlashcards()}
-            disabled={generatingFlashcards}
+            onClick={() => generateFlashcards({ selectedTopics: generationTopics, selectedTopic: null })}
+            disabled={generatingFlashcards || generationTopics.length === 0}
             style={{
               ...button,
               marginTop: 15,
@@ -1046,8 +1115,9 @@ priorityCategories = [],
           <button
             onClick={()=>{
               console.log("START QUIZ CLICKED")
-              generateQuiz()
+              generateQuiz({ selectedTopics: generationTopics, selectedTopic: null })
             }}
+            disabled={generationTopics.length === 0}
             style={button}
           >
             Generate {selectedTopic ? 'Topic' : 'General'} {translate('stats.Quiz')}

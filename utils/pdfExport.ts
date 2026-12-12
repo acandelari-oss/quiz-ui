@@ -3,6 +3,9 @@ import jsPDF from "jspdf"
 type PdfMessage = {
   role?: string
   content?: string
+  topic?: string
+  usedGlobalKnowledge?: boolean
+  usedImage?: boolean
   sources?: Array<{
     document?: string
     source_document?: string
@@ -13,7 +16,7 @@ type PdfMessage = {
   source_page?: string | number
 }
 
-type ExportConversationPdfInput = {
+export type ExportConversationPdfInput = {
   title: string
   projectName?: string
   subjectLabel?: string
@@ -24,104 +27,74 @@ type ExportConversationPdfInput = {
   userLabel?: string
 }
 
-export function exportConversationPDF({
-  title,
-  projectName,
-  subjectLabel = "Topic",
-  subject,
-  messages,
-  filename,
-  assistantLabel = "AI",
-  userLabel = "YOUR ANSWER"
-}: ExportConversationPdfInput) {
-  const doc = new jsPDF()
-  const logo = new Image()
-
-  logo.src = "/logoSTXd.png"
-
-  let y = 20
-
-  doc.addImage(
-    logo,
-    "PNG",
-    20,
-    14,
-    38,
-    16
-  )
-
-  doc.setFontSize(24)
-  doc.setTextColor(15, 15, 15)
-  doc.text(title, 20, 52)
-
-  doc.setFontSize(12)
-  doc.setTextColor(40, 40, 40)
-
-  y = 72
-
-  if (projectName) {
-    doc.text(`Project: ${projectName}`, 20, y)
-    y += 10
+let fontRequest: Promise<string> | undefined
+async function pdfFont() {
+  if (!fontRequest) {
+    fontRequest = fetch("/fonts/NotoSans-Regular.ttf").then(async response => {
+      if (!response.ok) throw new Error("PDF font unavailable")
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      let binary = ""
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+      return btoa(binary)
+    }).catch(error => { fontRequest = undefined; throw error })
   }
+  return fontRequest
+}
 
-  if (subject) {
-    doc.text(`${subjectLabel}: ${subject}`, 20, y)
-    y += 10
+// Pure document builder, also exercised offline without an AI or database call.
+export function createConversationPDF({ title, projectName, subjectLabel = "Topic",
+  subject, messages, assistantLabel = "DOUNO", userLabel = "Student" }: ExportConversationPdfInput,
+  fontBase64: string) {
+  const doc = new jsPDF({ compress: true })
+  doc.addFileToVFS("NotoSans-Regular.ttf", fontBase64)
+  doc.addFont("NotoSans-Regular.ttf", "NotoSans", "normal")
+  doc.setFont("NotoSans", "normal")
+  let y = 22
+  function write(value: string, size = 11, color = 45) {
+    doc.setFontSize(size)
+    doc.setTextColor(color)
+    const lines: string[] = doc.splitTextToSize(value, 170)
+    const spacing = size * 0.3528 * 1.45
+    for (const line of lines) {
+      if (y + spacing > 274) { doc.addPage(); y = 22 }
+      doc.text(line, 20, y)
+      y += spacing
+    }
   }
+  write("DOUNO", 12, 90)
+  y += 4
+  write(title, 20, 20)
+  y += 6
+  if (projectName) write(`Project: ${projectName}`, 10)
+  if (subject) write(`${subjectLabel}: ${subject}`, 10)
+  write(new Date().toLocaleString(), 9, 100)
+  y += 10
+  for (const msg of messages) {
+    if (!String(msg.content || "").trim()) continue
+    if (y > 252) { doc.addPage(); y = 22 }
+    write(`${msg.role === "user" || msg.role === "student" ? userLabel : assistantLabel}:`, 12, 20)
+    if (msg.topic) write(`Topic: ${msg.topic}`, 9, 100)
+    write(String(msg.content || ""))
+    if (msg.usedGlobalKnowledge) write("Source: General AI knowledge", 9, 100)
+    if (msg.usedImage) write("Source: Attached image (image not included in this PDF)", 9, 100)
+    for (const source of extractSources(msg)) write(`Source: ${source}`, 9, 100)
+    y += 8
+  }
+  const pages = doc.getNumberOfPages()
+  for (let page = 1; page <= pages; page++) {
+    doc.setPage(page)
+    doc.setFontSize(9)
+    doc.setTextColor(110)
+    doc.text("DOUNO - app.douno.ai", 20, 285)
+    doc.text(`${page} / ${pages}`, 190, 285, { align: "right" })
+  }
+  return doc
+}
 
-  doc.text(`Date: ${new Date().toLocaleString()}`, 20, y)
-  y += 12
-
-  doc.setDrawColor(180)
-  doc.line(20, y, 190, y)
-  y += 16
-
-  messages.forEach((msg: PdfMessage) => {
-    const role =
-      msg.role === "user"
-        ? userLabel
-        : assistantLabel
-
-    y = ensurePageSpace(doc, y)
-
-    doc.setFontSize(13)
-    doc.setTextColor(30, 30, 30)
-    doc.text(`${role}:`, 20, y)
-    y += 7
-
-    const splitText = doc.splitTextToSize(
-      String(msg.content || ""),
-      170
-    )
-
-    doc.setFontSize(11)
-    doc.setTextColor(60, 60, 60)
-    doc.text(splitText, 20, y)
-    y += splitText.length * 6
-
-    const sources = extractSources(msg)
-    if (sources.length > 0) {
-      y += 3
-      doc.setFontSize(9)
-      doc.setTextColor(110, 110, 110)
-      sources.forEach(source => {
-        y = ensurePageSpace(doc, y)
-        doc.text(`Source: ${source}`, 20, y)
-        y += 5
-      })
-    }
-
-    y += 10
-
-    if (y > 250) {
-      addFooter(doc)
-      doc.addPage()
-      y = 20
-    }
-  })
-
-  addFooter(doc)
-  doc.save(filename)
+export async function exportConversationPDF(input: ExportConversationPdfInput) {
+  const doc = createConversationPDF(input, await pdfFont())
+  const filename = input.filename.replace(/[\\/:*?"<>|]/g, "_").slice(0, 180)
+  doc.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`)
 }
 
 function extractSources(message: PdfMessage): string[] {
@@ -148,21 +121,4 @@ function extractSources(message: PdfMessage): string[] {
 
 function formatSource(document: string, page?: string | number) {
   return page ? `${document} – page ${page}` : document
-}
-
-function ensurePageSpace(doc: jsPDF, y: number) {
-  if (y <= 250) return y
-  addFooter(doc)
-  doc.addPage()
-  return 20
-}
-
-function addFooter(doc: jsPDF) {
-  doc.setFontSize(10)
-  doc.setTextColor(120, 120, 120)
-  doc.text(
-    "Generated with StutorX AI • www.stutorx.com",
-    20,
-    285
-  )
 }

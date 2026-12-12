@@ -1,3 +1,5 @@
+import SaveChatButton from "../ui/SaveChatButton"
+import ChatPdfButton from "../ui/ChatPdfButton"
 import { readChatStream } from "../../utils/chatStream"
 import OralAudioToggle from "../ui/OralAudioToggle"
 import { useState, useEffect, useRef } from "react"
@@ -118,7 +120,7 @@ export default function ActiveRecallView({
           )
         : "Full Project Review"
 
-    exportConversationPDF({
+    return exportConversationPDF({
       title: "ORAL EXAM SESSION",
       subjectLabel: "Topic",
       subject: selectedTopicName,
@@ -558,23 +560,9 @@ export default function ActiveRecallView({
             </button>
           
           )}
-          <button
-            className="memory-check-mobile-action-button"
-            onClick={downloadSessionPDF}
-            style={{
-              background: "#2563eb",
-              color: "white",
-              border: "none",
-              padding: "8px 14px",
-              borderRadius: 8,
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: 13
-            }}
-          >
-            Download PDF
-          </button>
+          <ChatPdfButton className="memory-check-mobile-action-button" onExport={downloadSessionPDF} disabled={loading || messages.length === 0} />
         </div>
+        {!onComplete && <SaveChatButton projectId={projectId} activity="oral_exam" messages={messages} subject={focusLabel} disabled={loading} />}
         {questionCount >= maxQuestions && (onComplete || (answerEvaluated && !loading)) && (
           <div style={{
             padding: "14px 18px",

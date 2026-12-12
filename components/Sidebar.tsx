@@ -253,20 +253,7 @@ export default function Sidebar({
         /> {!compactMode && translate('stats.Ask question')}
       </div>
 
-      <div
-      style={navItemStyle(activeView === "study_session_setup" || activeView === "study_session", compactMode)}
-      onClick={() => {
-        navigate("study_session_setup")
-      }}
-      title={translate('stats.Study Session')}
-            >
-      <img
-        src="/icons/study-session-side.svg"
-        alt=""
-        width={24}
-        height={24}
-      /> {!compactMode && translate('stats.Study Session')}
-      </div>
+
 
       <div
         style={navItemStyle(activeView === "active_recall_setup" || activeView === "active_recall", compactMode)}
@@ -326,6 +313,8 @@ export default function Sidebar({
       </span>}
     </div>
 
+
+
     <div
         style={navItemStyle(activeView === "quiz", compactMode)}
         onClick={() => {
@@ -362,6 +351,21 @@ export default function Sidebar({
         {!compactMode && <span style={{marginLeft:6,color:"#9ca3af"}}>
           ({previousQuizzes?.length || 0})
         </span>}
+      </div>
+
+      <div
+      style={navItemStyle(activeView === "study_session_setup" || activeView === "study_session", compactMode)}
+      onClick={() => {
+        navigate("study_session_setup")
+      }}
+      title={translate('stats.Study Session')}
+            >
+      <img
+        src="/icons/study-session-side.svg"
+        alt=""
+        width={24}
+        height={24}
+      /> {!compactMode && translate('stats.Study Session')}
       </div>
  
 
@@ -413,6 +417,14 @@ export default function Sidebar({
       </div>
 
       
+      <button type="button" disabled={!projectId}
+        style={{ ...navItemStyle(activeView === "pdf_archive", compactMode), width: "100%", border: "none", textAlign: "left" }}
+        onClick={() => navigate("pdf_archive")}
+        title={i18n.language.startsWith('it') ? 'Archivio PDF' : 'PDF archive'}>
+        <img src="/icons/summary-side.svg" alt="" width={24} height={24} />
+        {!compactMode && (i18n.language.startsWith('it') ? 'Archivio PDF' : 'PDF archive')}
+      </button>
+
       <div style={desktopUserSectionShell}>
        
 

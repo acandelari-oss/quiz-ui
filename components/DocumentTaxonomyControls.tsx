@@ -12,7 +12,7 @@ type CategoryPreview = {
 export default function DocumentTaxonomyControls({ document, projectId, locked, onChanged }: any) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   // Temporary preview UI; never applies organization or refreshes persisted taxonomy.
   const [preview, setPreview] = useState<CategoryPreview | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
@@ -42,16 +42,21 @@ export default function DocumentTaxonomyControls({ document, projectId, locked, 
   const status = document.status || "legacy"
   async function act(retry: boolean) {
     if (busy || previewBusy || locked || !window.confirm(t(retry ? "documentTaxonomy.confirmRetry" : "documentTaxonomy.confirmDelete"))) return
-    setBusy(true); setError(false)
+    setBusy(true); setError(null)
     try {
       const { data } = await supabase.auth.getSession()
-      if (!data.session?.access_token) throw Error("Session required")
+      if (!data.session?.access_token) throw Error(t("documentTaxonomy.actionSession"))
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}/documents/${encodeURIComponent(document.id)}${retry ? "/taxonomy/retry" : ""}`, {
         method: retry ? "POST" : "DELETE", headers: { Authorization: `Bearer ${data.session.access_token}` }
       })
-      if (!response.ok) throw Error("Document action failed")
-      await onChanged()
-    } catch { setError(true) }
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        const detail = typeof body?.detail === "string" ? body.detail.slice(0, 400) : ""
+        throw Error(`${t("documentTaxonomy.actionError")} (HTTP ${response.status})${detail ? `: ${detail}` : ""}`)
+      }
+      try { await onChanged() }
+      catch { setError(t("documentTaxonomy.refreshAfterActionError")) }
+    } catch (err) { setError(err instanceof Error ? err.message : t("documentTaxonomy.actionError")) }
     finally { setBusy(false) }
   }
   return <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", padding: "8px 4px" }}>
@@ -76,6 +81,6 @@ export default function DocumentTaxonomyControls({ document, projectId, locked, 
         </ul>
       </details>)}
     </div>}
-    {error && <span role="alert">{t("documentTaxonomy.actionError")}</span>}
+    {error && <span role="alert">{error}</span>}
   </div>
 }

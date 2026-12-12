@@ -1038,7 +1038,9 @@
     "delete": "Elimina documento",
     "confirmRetry": "Riavviare la tassonomia di questo documento? Il tentativo precedente sarà sostituito. I documenti completati non saranno rielaborati.",
     "confirmDelete": "Eliminare questo documento e la sua tassonomia? Gli altri documenti saranno conservati.",
-    "actionError": "Impossibile completare l’operazione. La modalità studio o fonti condivise della tassonomia preesistente possono impedire eliminazione o recupero.",
+    "actionError": "Impossibile completare l’operazione.",
+    "actionSession": "Accedi di nuovo per gestire il documento.",
+    "refreshAfterActionError": "Operazione accettata, ma non è stato possibile aggiornare l’elenco. Ricarica la pagina per verificarne lo stato.",
     "loadError": "Stato dei documenti non disponibile. Aggiorna prima di apportare modifiche.",
     "priorityReview": "Alcune priorità precedenti corrispondono a categorie di più documenti. Seleziona nuovamente queste priorità."
   },
@@ -1082,5 +1084,13 @@
   "retry": "Riprova",
   "progress": "Caricamento del progetto"
 },
-  "uploadAuthenticationRequired": "Non è stato possibile rinnovare la sessione. Accedi nuovamente e riapri il progetto per verificarne lo stato. L’elaborazione può continuare in background: non ricaricare il file."
+  "uploadAuthenticationRequired": "Non è stato possibile rinnovare la sessione. Accedi nuovamente e riapri il progetto per verificarne lo stato. L’elaborazione può continuare in background: non ricaricare il file.",
+  "documentProcessing": {
+  "failed": "Elaborazione fallita",
+  "queued": "In coda",
+  "building": "Elaborazione in corso",
+  "study": "Modalità studio",
+  "ready": "Tassonomia pronta",
+  "acquired": "File acquisito"
+}
 }

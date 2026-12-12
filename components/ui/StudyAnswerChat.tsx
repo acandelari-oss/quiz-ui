@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { supabase } from "../../lib/supabase"
 import MarkdownContent from "./MarkdownContent"
+import ChatPdfButton from "./ChatPdfButton"
+import { exportConversationPDF } from "../../utils/pdfExport"
 
 export type ChatMessage = { role: "user" | "assistant"; content: string }
 export type AnswerChatHistory = Map<string, ChatMessage[]>
@@ -113,6 +115,13 @@ export default function StudyAnswerChat({ projectId, context, conversationId, hi
 
   return <section style={{ marginTop: kind === "flashcard" ? 0 : 12, padding: 14, background: "rgba(15,23,42,.78)", border: "1px solid #374151", borderRadius: 12, width: "100%", boxSizing: "border-box", minWidth: 0 }}>
     <h3 style={{ margin: "0 0 12px", color: "#36f2ed", fontSize: 15, fontWeight: 750 }}>{t("answerChat.title")}</h3>
+    {messages.length > 0 && <ChatPdfButton disabled={loading} onExport={() => exportConversationPDF({
+      title: kind === 'quiz' ? 'DOUNO - Quiz chat' : 'DOUNO - Flashcard chat',
+      subjectLabel: i18n.language.startsWith('it') ? 'Contesto' : 'Context',
+      subject: context, messages,
+      userLabel: t('answerChat.you'), assistantLabel: 'DOUNO',
+      filename: `douno_${kind}_chat_${new Date().toISOString().replace(/[:.]/g, '-')}.pdf`
+    })} />}
     <div style={kind === "flashcard" ? { display: "flex", flexWrap: "wrap", gap: 6, alignItems: "stretch" } : undefined}>
     <button type="button" aria-expanded={open} onClick={() => { if (open) stopRecording(); setOpen(!open) }} style={{ ...promptButton, fontWeight: 700 }}>{t(kind === "flashcard" ? "answerChat.cardTitle" : "answerChat.quizTitle")}</button>
     <div style={kind === "flashcard" ? { display: "contents" } : { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>

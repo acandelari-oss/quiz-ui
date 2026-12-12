@@ -1002,12 +1002,16 @@ function handleSidebarNavigation(nextView: string, studyApproved = false) {
   }
 
   if (nextView === "quiz") {
+    setSelectedTopic(null)
+    setSelectedTopics(studyTopics)
     setQuiz([])
     setQuizId("")
     setTimeLeft(0)
   }
 
   if (nextView === "generate_flashcards") {
+    setSelectedTopic(null)
+    setSelectedTopics(studyTopics)
     setFlashcards([])
     setOpenCard(null)
     setStudyMode(null)
@@ -3121,6 +3125,14 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
     console.log("🚨 GENERATE QUIZ CLICKED");
     console.log("GENERATE QUIZ FUNCTION RUNNING")
     if (!projectId) return
+    if ((overrides.source ?? "standalone") === "standalone") {
+      const chosen = Object.prototype.hasOwnProperty.call(overrides, "selectedTopics")
+        ? overrides.selectedTopics || [] : selectedTopics
+      if (!extractTopicIds(chosen).length) {
+        setGenerationError(i18n.language.startsWith("it") ? "Seleziona almeno un argomento." : "Select at least one topic.")
+        return
+      }
+    }
 
     setGenerationError("")
     setIsGenerating(true)
@@ -3290,6 +3302,14 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
     if (requiresStudyMode("generate_flashcards")) return
     console.log("GENERATE FLASHCARDS FUNCTION RUNNING");
     if (!projectId) return;
+    if ((overrides.source ?? "standalone") === "standalone") {
+      const chosen = Object.prototype.hasOwnProperty.call(overrides, "selectedTopics")
+        ? overrides.selectedTopics || [] : selectedTopics
+      if (!extractTopicIds(chosen).length) {
+        setGenerationError(i18n.language.startsWith("it") ? "Seleziona almeno un argomento." : "Select at least one topic.")
+        return
+      }
+    }
 
     // Inizializzazione stati di caricamento
     setGenerationError("")
@@ -4179,6 +4199,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
     if (activeView === "study_session" || activeView === "study_session_setup") return i18n.t("stats.Study Session")
     if (activeView === "planner_view") return i18n.t("stats.Study Planner")
     if (activeView === "previous_quizzes") return i18n.t("stats.Previous quizzes")
+    if (activeView === "pdf_archive") return i18n.language.startsWith("it") ? "Archivio PDF" : "PDF archive"
     if (activeView === "results_summary") return i18n.t("stats.Results & Summary")
     if (activeView === "topics") return i18n.t("stats.Topics Dashboard")
     if (activeView === "relationship_lab") return "Relationship Lab"

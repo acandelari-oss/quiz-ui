@@ -1,3 +1,5 @@
+import SaveChatButton from "../ui/SaveChatButton"
+import ChatPdfButton from "../ui/ChatPdfButton"
 import { useEffect, useState } from "react"
 import QuestionAudio from "../ui/QuestionAudio"
 import OralAudioToggle from "../ui/OralAudioToggle"
@@ -285,7 +287,7 @@ function downloadAskPDF() {
         : focusLabel
       : "Full Project"
 
-  exportConversationPDF({
+  return exportConversationPDF({
     title: "ASK DO·U·NO",
     projectName,
     subjectLabel: "Focus",
@@ -748,24 +750,10 @@ function downloadAskPDF() {
         )}
 
         {messages.length > 0 && (
-          <button
-            className="ask-download-pdf-button"
-            onClick={downloadAskPDF}
-            style={{
-              marginTop: 8,
-              alignSelf: "flex-start",
-              background: "#2563eb",
-              color: "white",
-              border: "none",
-              padding: "8px 14px",
-              borderRadius: 8,
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: 13
-            }}
-          >
-            Download PDF
-          </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
+          <SaveChatButton projectId={projectId} activity="ask" messages={messages} subject={String(focusLabel || "")} disabled={asking} />
+          <ChatPdfButton className="ask-download-pdf-button" onExport={downloadAskPDF} disabled={asking || messages.length === 0} />
+          </div>
         )}
       </div>
       <style jsx global>{`

@@ -1,3 +1,5 @@
+import { documentProcessingStatus } from "../utils/documentProcessingStatus"
+import PdfArchiveView from "./views/PdfArchiveView"
 import SelectedUploadFiles from "./ui/SelectedUploadFiles"
 import { appendUploadFiles } from "../utils/selectedUploadFiles"
 import DocumentTaxonomyControls from "./DocumentTaxonomyControls"
@@ -2025,6 +2027,7 @@ return (
     )}
     {/* RESULTS */}
     {/* RESULTS & SUMMARY UNITI */}
+    {activeView === "pdf_archive" && <PdfArchiveView key={projectId} projectId={projectId} projectName={projectName} />}
     {activeView === "results_summary" && (
       <div style={{ padding: 20 }}>
         <SummaryViewNew 
@@ -2642,7 +2645,7 @@ function LoadProjectWorkspace({
                       }}
                     >
                       <span>{document.title}</span>
-                      <span style={{ color: "#22c55e", fontWeight: 800 }}>Processed</span>
+                      <span role="status" style={{ color: documentProcessingStatus(document).color, fontWeight: 800 }}>{translate(documentProcessingStatus(document).key)}</span>
                     </div>
                   ))
                 ) : (

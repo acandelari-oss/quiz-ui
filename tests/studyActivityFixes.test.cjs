@@ -26,6 +26,7 @@ for (const language of ['en', 'it']) test(`Study session, quiz and flashcard lab
 test('opening loaded flashcards preserves the fetched library; generating new cards clears it', () => {
   const calls = []
   const ctx = {
+    studyTopics: [{ id: 'approved-a' }, { id: 'approved-b' }],
     activeView: 'topics', plannerRuntime: { mode: 'dashboard' },
     configurationDrivenViews: new Set(), requiresStudyMode: () => false,
     studyActivityLabel: () => false, uploadLifecycleTrace() {}, abandonOpenLearningSessions() {}, traceSetterCall() {}
@@ -39,7 +40,25 @@ test('opening loaded flashcards preserves the fetched library; generating new ca
   calls.length = 0
   ctx.handleSidebarNavigation('generate_flashcards')
   assert.equal(calls.find(([name]) => name === 'setFlashcards')[1].length, 0)
+  assert.equal(calls.find(([name]) => name === 'setSelectedTopics')[1], ctx.studyTopics)
+  calls.length = 0
+  ctx.handleSidebarNavigation('quiz')
+  assert.equal(calls.find(([name]) => name === 'setSelectedTopics')[1], ctx.studyTopics)
 })
+
+for (const name of ['generateQuiz', 'generateFlashcards']) {
+  test(`${name}: empty selection cannot fall back to a stale focused topic`, async () => {
+    const errors = []
+    const ctx = { console: { log() {} }, requiresStudyMode: () => false, projectId: 'p',
+      selectedTopics: [], selectedTopic: { id: 'stale' }, extractTopicIds: topics => topics.map(t => t.id),
+      i18n: { language: 'en' }, setGenerationError: message => errors.push(message),
+      fetch: () => assert.fail('No request should be sent for empty selection') }
+    vm.createContext(ctx)
+    vm.runInContext(functionCode(name), ctx)
+    await ctx[name]({ selectedTopics: [], selectedTopic: null })
+    assert.deepEqual(errors, ['Select at least one topic.'])
+  })
+}
 
 function libraryContext() {
   const calls = []

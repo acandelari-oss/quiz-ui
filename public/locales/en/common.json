@@ -1038,7 +1038,9 @@
     "delete": "Delete document",
     "confirmRetry": "Restart taxonomy processing for this document? Any previous attempt will be superseded. Completed documents will not be processed again.",
     "confirmDelete": "Delete this document and its taxonomy? Other documents will be preserved.",
-    "actionError": "The action could not be completed. Study Mode locks and shared legacy source data may prevent deletion or recovery.",
+    "actionError": "The action could not be completed.",
+    "actionSession": "Please sign in again to manage the document.",
+    "refreshAfterActionError": "Action accepted, but the list could not be refreshed. Reload the page to check its status.",
     "loadError": "Document status is unavailable. Please refresh before making changes.",
     "priorityReview": "Some old study priorities match more than one document category. Please select those priorities again."
   },
@@ -1082,5 +1084,13 @@
   "retry": "Retry",
   "progress": "Loading project"
 },
-  "uploadAuthenticationRequired": "Your session could not be renewed. Please sign in again and reopen the project to check its status. Processing may continue in the background; do not upload the file again."
+  "uploadAuthenticationRequired": "Your session could not be renewed. Please sign in again and reopen the project to check its status. Processing may continue in the background; do not upload the file again.",
+  "documentProcessing": {
+  "failed": "Processing failed",
+  "queued": "Queued",
+  "building": "Processing",
+  "study": "Study Mode",
+  "ready": "Taxonomy ready",
+  "acquired": "File acquired"
+}
 }

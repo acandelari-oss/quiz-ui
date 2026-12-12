@@ -115,3 +115,34 @@ for (const ok of [true,false]) test('preview click-only single authenticated req
  assert.equal(tree.find(n=>n.type==='button'&&n.props.children==='documentTaxonomy.preview').props.disabled,true)
  assert.equal(requests.length,1)
 })
+
+test('upload list reports actual taxonomy state instead of unconditional success', () => {
+ const {documentProcessingStatus: status}=load('utils/documentProcessingStatus.ts')
+ for (const state of ['failed','queued','building','ready']) {
+  assert.equal(status({taxonomy_status:state}).key,`documentProcessing.${state}`)
+ }
+ assert.equal(status({taxonomy_status:null}).key,'documentProcessing.acquired')
+ assert.equal(status({taxonomy_status:'unknown'}).key,'documentProcessing.acquired')
+ assert.equal(status({taxonomy_status:'ready',accepted_for_study:true}).key,'documentProcessing.study')
+ assert.equal(status({taxonomy_status:'failed',accepted_for_study:true}).key,'documentProcessing.failed')
+ const workspace=fs.readFileSync('components/Workspace.tsx','utf8')
+ assert.ok(workspace.includes('translate(documentProcessingStatus(document).key)'))
+ assert.ok(!workspace.includes('>Processed</span>'))
+})
+
+test('retry exposes server reason; failed refresh does not claim the action was rejected',async()=>{
+ for(const success of [false,true]) {
+  const states=[], requests=[];let index=0
+  const Controls=load('components/DocumentTaxonomyControls.tsx',{
+   'react':{useRef:v=>({current:v}),useState:v=>{const i=index++; if(!(i in states))states[i]=v;return [states[i],x=>states[i]=x]}},
+   'react/jsx-runtime':{jsx,jsxs:jsx},'react-i18next':{useTranslation:()=>({t:k=>k})},
+   '../lib/supabase':{supabase:{auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}}}
+  },{window:{confirm:()=>true},process:{env:{NEXT_PUBLIC_API_URL:'local'}},fetch:async()=>{requests.push(1);return {ok:success,status:409,json:async()=>({detail:'Document processing is already active'})}}}).default
+  function render(){index=0;return nodes(Controls({document:{id:'file',status:'failed'},projectId:'p',onChanged:async()=>{throw Error('offline')}}))}
+  render().find(n=>n.type==='button').props.onClick();await new Promise(r=>setImmediate(r))
+  const error=render().find(n=>n.props?.role==='alert').props.children
+  assert.equal(requests.length,1)
+  if(success) assert.equal(error,'documentTaxonomy.refreshAfterActionError')
+  else {assert.ok(error.includes('HTTP 409'));assert.ok(error.includes('Document processing is already active'))}
+ }
+})

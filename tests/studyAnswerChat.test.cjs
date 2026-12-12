@@ -27,6 +27,8 @@ function mount({ fetchImpl, token = 'token', histories = new Map(), id = 'card-a
       if (name.includes('supabase')) return { supabase: { auth: { getSession: async () => ({ data: { session: token ? { access_token: token } : null } }) } } }
       if (name.includes('chatStream')) return streamContext.exports
       if (name.includes('MarkdownContent')) return { default: 'markdown' }
+      if (name.includes('ChatPdfButton')) return { default: 'pdf-download' }
+      if (name.includes('pdfExport')) return { exportConversationPDF: async () => {} }
       throw Error(name)
     }
   }

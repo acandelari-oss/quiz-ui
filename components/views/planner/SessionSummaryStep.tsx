@@ -5,6 +5,8 @@ import type {
 } from "./PlannerTypes"
 import { useTranslation } from "react-i18next"
 import MarkdownContent from "@/components/ui/MarkdownContent"
+import ChatPdfButton from "@/components/ui/ChatPdfButton"
+import { exportConversationPDF } from "@/utils/pdfExport"
 
 export default function SessionSummaryStep({
   dailyPlan,
@@ -142,6 +144,15 @@ export default function SessionSummaryStep({
       {canAskProfessor && (
         <section style={card}>
           <div style={sectionTitle}>{translate("stats.Ask the Professor")}</div>
+          {conversation.length > 0 && <ChatPdfButton disabled={sendingQuestion} onExport={() => exportConversationPDF({
+            title: 'DOUNO - Planner chat', subjectLabel: 'Module', subject: dailyPlan.day,
+            messages: [
+              ...(summary.professorDebrief ? [{ role: 'assistant', content: summary.professorDebrief }] : []),
+              ...conversation.map(message => ({ role: message.role === 'student' ? 'user' : 'assistant', content: message.content }))
+            ],
+            userLabel: translate('stats.You'), assistantLabel: 'DOUNO',
+            filename: `douno_planner_chat_${new Date().toISOString().replace(/[:.]/g, '-')}.pdf`
+          })} />}
           <p style={boxText}>
             {translate("stats.If something is still unclear, ask me now while this module is still fresh.")}
           </p>
