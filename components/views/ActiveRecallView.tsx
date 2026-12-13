@@ -1,3 +1,4 @@
+import { oralFeedback } from "../../utils/oralFeedback"
 import SaveChatButton from "../ui/SaveChatButton"
 import ChatPdfButton from "../ui/ChatPdfButton"
 import { readChatStream } from "../../utils/chatStream"
@@ -51,7 +52,8 @@ export default function ActiveRecallView({
   const [aiAnswer, setAiAnswer] = useState("")
   const [input, setInput] = useState("")
   const [currentQuestion, setCurrentQuestion] = useState("")
-  const [answerHistory, setAnswerHistory] = useState<string[]>([])
+  const questionStartRef = useRef(0)
+  const [sourceChunkIds, setSourceChunkIds] = useState<string[]>([])
   const maxQuestions = Math.max(1, Number(maxQuestionsProp || 5))
   const [recording, setRecording] = useState(false)
   const [recognition, setRecognition] = useState<any>(null)
@@ -197,6 +199,8 @@ export default function ActiveRecallView({
             content: questionText,  
             topic: focusLabel
           }]);
+          questionStartRef.current = messages.length;
+          setSourceChunkIds(data.source_chunk_ids || []);
           setCurrentQuestion(questionText);
           setAnswerEvaluated(false);
           setQuestionCount(prev => prev + 1);
@@ -234,11 +238,6 @@ export default function ActiveRecallView({
       const { data: { session } } = await supabase.auth.getSession();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-      if (!learningSessionIdRef.current && !learningSessionCompletedRef.current) {
-        learningSessionIdRef.current =
-          await startLearningSession(projectId, "active_recall")
-      }
-
       // URL mapped to your backend: @app.post("/active_recall_evaluate")
       const res = await fetch(`${apiUrl}/active_recall_evaluate`, {
         signal: controller.signal,
@@ -250,8 +249,11 @@ export default function ActiveRecallView({
         body: JSON.stringify({
           stream: true,
           question: currentQuestion,
+          project_id: projectId,
+          source_chunk_ids: sourceChunkIds,
+          language: i18n.language.startsWith("it") ? "Italian" : "English",
           student_answer: userMessage, // Matches 'req.student_answer' in Python
-          history: messages.map(m => `${m.role}: ${m.content}`).slice(-5)
+          history: messages.slice(questionStartRef.current).map(m => `${m.role}: ${m.content}`)
         })
       });
 
@@ -260,22 +262,20 @@ export default function ActiveRecallView({
       const data = await readChatStream(res, setStreamDraft, controller.signal);
       if (controller.signal.aborted) return;
       
-      // Formatting the evaluation response in English
-      const evaluationHeader = `Evaluation: ${data.evaluation.toUpperCase()}`;
-      const feedbackBody = data.feedback || "No feedback provided.";
-      const explanationPart = data.explanation ? `\n\nExplanation: ${data.explanation}` : "";
-      const hintPart = data.hint ? `\n\n💡 Hint: ${data.hint}` : "";
-
-      const finalContent = `${evaluationHeader}\n\n${feedbackBody}${explanationPart}${hintPart}`;
-      setAnswerEvaluated(true);
+      const result = oralFeedback(data, i18n.language.startsWith("it"));
+      const finalContent = result.content;
+      if (result.evaluated) setAnswerEvaluated(true);
 
       setMessages(prev => [...prev, { 
         role: "assistant", 
         content: finalContent,
-        topic: "Evaluation"
+        topic: result.evaluated ? (i18n.language.startsWith("it") ? "Valutazione" : "Evaluation") : ""
       }]);
 
-      if (learningSessionIdRef.current && !learningSessionCompletedRef.current) {
+      if (result.evaluated && !learningSessionIdRef.current && !learningSessionCompletedRef.current) {
+        learningSessionIdRef.current = await startLearningSession(projectId, "active_recall")
+      }
+      if (result.evaluated && learningSessionIdRef.current && !learningSessionCompletedRef.current) {
         await completeLearningSession(learningSessionIdRef.current, "completed")
         learningSessionCompletedRef.current = true
         learningSessionIdRef.current = null
@@ -548,9 +548,7 @@ export default function ActiveRecallView({
             setRecording(false);
             setInput("");
           }}>{translate("oralRecording.clear")}</button>
-          <button className="memory-check-mobile-action-button memory-check-mobile-primary-action" onClick={submitAnswer} disabled={recording || loading || !input.trim()} style={{ background: "#2FA4A9", color: "white", padding: 10, borderRadius: 5, flex: 1 }}>
-            {translate('stats.Submit Answer')}
-          </button>
+
           <button className="memory-check-mobile-action-button" onClick={fetchAnswer} style={{ background: "#ef4444", color: "white", padding: 10, borderRadius: 5 }}>
             {translate('stats.Show answer')}  
           </button>
@@ -561,6 +559,9 @@ export default function ActiveRecallView({
           
           )}
           <ChatPdfButton className="memory-check-mobile-action-button" onExport={downloadSessionPDF} disabled={loading || messages.length === 0} />
+          <button className="memory-check-mobile-action-button memory-check-mobile-primary-action" onClick={submitAnswer} disabled={recording || loading || !input.trim()} style={{ background: "#2FA4A9", color: "white", padding: 10, borderRadius: 5, flex: 1 }}>
+            {translate('stats.Submit Answer')}
+          </button>
         </div>
         {!onComplete && <SaveChatButton projectId={projectId} activity="oral_exam" messages={messages} subject={focusLabel} disabled={loading} />}
         {questionCount >= maxQuestions && (onComplete || (answerEvaluated && !loading)) && (
