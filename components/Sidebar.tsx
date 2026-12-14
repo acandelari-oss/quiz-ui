@@ -100,6 +100,23 @@ export default function Sidebar({
         </div>
       )}
 
+      <button
+        type="button"
+        style={{ ...navItemStyle(activeView === "learning_home", compactMode), border: 0, fontFamily: "inherit", fontSize: "inherit", cursor: "pointer" }}
+        onClick={() => navigate("learning_home")}
+        title={translate('stats.Dashboard')}
+        aria-label={translate('stats.Dashboard')}
+        aria-current={activeView === "learning_home" ? "page" : undefined}
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+        {!compactMode && translate('stats.Dashboard')}
+      </button>
+
       {uploadNotice && <div role="status" aria-label={translate(`backgroundUpload.${uploadNotice}`)} title={translate(`backgroundUpload.${uploadNotice}`)} style={{ flexShrink: 0, margin: "10px 0", padding: compactMode ? "8px 3px" : 10, border: "1px solid #2FA4A9", borderRadius: 8, color: "#cbd5e1", fontSize: 12, overflowWrap: "anywhere", maxWidth: "100%" }}>
         <span>{compactMode ? (uploadInProgress ? "↑…" : uploadNotice === "ready" ? "✓" : "!") : translate(`backgroundUpload.${uploadNotice}`)}</span>
         {compactMode && <span style={{ display: "block", fontSize: 9 }}>{translate(uploadInProgress ? "backgroundUpload.busyShort" : uploadNotice === "ready" ? "backgroundUpload.readyShort" : "backgroundUpload.errorShort")}</span>}

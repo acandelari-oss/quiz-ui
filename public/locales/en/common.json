@@ -11,6 +11,8 @@
     "retry": "Try again"
   },
   "stats": {
+    "Dashboard": "Dashboard",
+    "Leave quiz for dashboard": "Return to the dashboard? Your unfinished quiz answers will be cleared.",
     "Preparing flashcards": "Preparing flashcards",
     "Analyzing your weak points": "Analyzing your weak points",
     "Generating final Quiz": "Generating final quiz",
@@ -1022,6 +1024,8 @@
     "error": "Unable to move this topic. Please try again."
   },
   "documentTaxonomy": {
+    "ignoredNotice": "This document was excluded from study activities because it does not contain enough explanation to generate reliable activities or requires the speaker’s commentary. Other documents in your project remain available. If you have related material, such as notes or a lecture transcript, you can try uploading it.",
+    "ignored": "Insufficient study material",
     "preview": "Preview category organization",
     "previewLoading": "Generating category preview…",
     "previewSession": "Please sign in before generating a preview.",
@@ -1086,6 +1090,7 @@
 },
   "uploadAuthenticationRequired": "Your session could not be renewed. Please sign in again and reopen the project to check its status. Processing may continue in the background; do not upload the file again.",
   "documentProcessing": {
+    "ignored": "Insufficient study material",
   "failed": "Processing failed",
   "queued": "Queued",
   "building": "Processing",

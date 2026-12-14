@@ -60,6 +60,7 @@ export default function DocumentTaxonomyControls({ document, projectId, locked, 
     finally { setBusy(false) }
   }
   return <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", padding: "8px 4px" }}>
+    {status === "ignored" && <p role="status" style={{ flexBasis: "100%", color: "#fbbf24" }}>{t("documentTaxonomy.ignoredNotice")}</p>}
     <span role="status">{t(`documentTaxonomy.${status}`)}</span>
     {!locked && document.id && <>
       {["failed", "queued", "building"].includes(status) && <button disabled={busy || previewBusy} onClick={() => void act(true)}>{t(status === "failed" ? "documentTaxonomy.retry" : "documentTaxonomy.recover")}</button>}

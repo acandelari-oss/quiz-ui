@@ -11,6 +11,8 @@
     "retry": "Riprova"
   },
   "stats": {
+    "Dashboard": "Dashboard",
+    "Leave quiz for dashboard": "Tornare alla dashboard? Le risposte del quiz non completato verranno cancellate.",
     "Preparing flashcards": "Preparazione delle flashcard",
     "Analyzing your weak points": "Analisi dei punti da ripassare",
     "Generating final Quiz": "Generazione del quiz finale",
@@ -1022,6 +1024,8 @@
     "error": "Impossibile spostare questo argomento. Riprova."
   },
   "documentTaxonomy": {
+    "ignoredNotice": "Questo documento è stato escluso dalle attività di studio perché non contiene spiegazioni sufficienti per generare attività affidabili o richiede il commento del relatore. Gli altri documenti del progetto restano disponibili. Se hai altro materiale collegato a questo documento, come appunti o trascrizioni della lezione, puoi provare a caricarlo.",
+    "ignored": "Materiale insufficiente",
     "preview": "Anteprima organizzazione categorie",
     "previewLoading": "Generazione anteprima categorie…",
     "previewSession": "Accedi prima di generare un’anteprima.",
@@ -1086,6 +1090,7 @@
 },
   "uploadAuthenticationRequired": "Non è stato possibile rinnovare la sessione. Accedi nuovamente e riapri il progetto per verificarne lo stato. L’elaborazione può continuare in background: non ricaricare il file.",
   "documentProcessing": {
+    "ignored": "Materiale insufficiente",
   "failed": "Elaborazione fallita",
   "queued": "In coda",
   "building": "Elaborazione in corso",

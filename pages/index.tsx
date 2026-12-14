@@ -944,6 +944,9 @@ function keepApprovedTopicSelection() {
 }
 
 function handleSidebarNavigation(nextView: string, studyApproved = false) {
+  if (nextView === "learning_home" && nextView === activeView) return
+  if (nextView === "learning_home" && started && !finished &&
+      !window.confirm(i18n.t("stats.Leave quiz for dashboard"))) return
   setGenerationError("")
   if (nextView === "create_project" && blockProjectChangeDuringUpload()) return
   if (!studyApproved && requiresStudyMode(nextView)) return
