@@ -10,6 +10,7 @@ export default function QuizView({
   finished,
   started,
   submitQuiz,
+  submittingQuiz = false,
   expanded,
   setExpanded,
   generatingQuiz,
@@ -25,7 +26,7 @@ export default function QuizView({
 
 }: any) {
 
-  const { t: translate } = useTranslation()
+  const { t: translate, i18n } = useTranslation()
   return (
     <div className="quiz-shell" style={quizBox}>
 
@@ -277,10 +278,13 @@ ${q.explanation_long || ""}`}
       })}
       {started && !finished && (
         <button
+          type="button"
+          disabled={submittingQuiz}
+          aria-busy={submittingQuiz}
           onClick={submitQuiz}
           style={{ ...button, marginTop: 20 }}
         >
-          Submit Quiz
+          {submittingQuiz ? (i18n.language.startsWith("it") ? "Invio in corso…" : "Submitting…") : (i18n.language.startsWith("it") ? "Consegna quiz" : "Submit Quiz")}
         </button>
       )}
 

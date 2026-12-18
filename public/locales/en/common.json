@@ -11,6 +11,8 @@
     "retry": "Try again"
   },
   "stats": {
+    "Question style": "Style",
+    "Not recorded": "Not recorded",
     "Dashboard": "Dashboard",
     "Leave quiz for dashboard": "Return to the dashboard? Your unfinished quiz answers will be cleared.",
     "Preparing flashcards": "Preparing flashcards",

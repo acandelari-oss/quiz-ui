@@ -11,6 +11,8 @@
     "retry": "Riprova"
   },
   "stats": {
+    "Question style": "Stile",
+    "Not recorded": "Non registrato",
     "Dashboard": "Dashboard",
     "Leave quiz for dashboard": "Tornare alla dashboard? Le risposte del quiz non completato verranno cancellate.",
     "Preparing flashcards": "Preparazione delle flashcard",

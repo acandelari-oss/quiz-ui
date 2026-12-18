@@ -1,3 +1,6 @@
+import { quizAttemptTopic } from "../utils/quizAttemptTopic"
+import StudyMaterialCard from "../components/StudyMaterialCard"
+import StudyInventoryControl, { type StudyInventoryHandle } from "../components/StudyInventoryControl"
 import { requestTopicStatus, TopicStatusAuthError } from "../utils/topicStatusRequest"
 import { acquisitionReports, uploadPublished, incompleteUploadDiagnostic, type AcquisitionReport } from "../utils/uploadAcquisition"
 import { generationResponseError } from "../utils/generationError"
@@ -316,6 +319,7 @@ const [createProjectName,setCreateProjectName]=useState("")
 const [projects,setProjects]=useState<any[]>([])
 const [studentFirstName,setStudentFirstName]=useState("")
 const [approvalModuleId, setApprovalModuleId] = useState("")
+const [inventoryStatus, setInventoryStatus] = useState<any>(null)
 const [pendingStudyView, setPendingStudyView] = useState<string | null>(null)
 const [enteringStudyMode, setEnteringStudyMode] = useState(false)
 const [studyGateError, setStudyGateError] = useState("")
@@ -522,6 +526,7 @@ const [loaderType, setLoaderType] = useState<"quiz" | "flashcards">("quiz");
 const [resultsData, setResultsData] = useState(null);
 const [toolMode, setToolMode] = useState("")
 const [toolPanelCollapsed, setToolPanelCollapsed] = useState(true)
+const inventoryControlRef = useRef<StudyInventoryHandle>(null)
 const [isMobileLayout, setIsMobileLayout] = useState(false)
 const [studyConfig, setStudyConfig] = useState({
   flashcards: 8,
@@ -808,61 +813,47 @@ useUploadStateTransitionTrace("processing", processingTraceValue)
 useUploadStateTransitionTrace("planner.state", plannerTraceValue)
 
 useEffect(() => {
-  // Navigation sets the initial panel state; keep manual session toggles open.
+  // Apply defaults only when the view/layout/activity changes.
+  // Manual Options toggles must not trigger this effect and undo themselves.
   if (activeView === "active_recall") return
 
   if (mobileConfiguration) {
-    traceSetterCall(
-      "setToolPanelCollapsed",
-      toolPanelCollapsed,
-      false,
-      "mobileConfiguration true"
-    )
-    setToolPanelCollapsed(false)
+    setToolPanelCollapsed(current => {
+      traceSetterCall("setToolPanelCollapsed", current, false, "mobileConfiguration true")
+      return false
+    })
     return
   }
 
   if (mobileNavigationSelected) {
-    traceSetterCall(
-      "setToolPanelCollapsed",
-      toolPanelCollapsed,
-      true,
-      "mobileNavigationSelected true"
-    )
-    setToolPanelCollapsed(true)
+    setToolPanelCollapsed(current => {
+      traceSetterCall("setToolPanelCollapsed", current, true, "mobileNavigationSelected true")
+      return true
+    })
     return
   }
 
   if (isMobileLayout && !toolPanelAvailableForView) {
-    traceSetterCall(
-      "setToolPanelCollapsed",
-      toolPanelCollapsed,
-      true,
-      "mobile layout without tool panel"
-    )
-    setToolPanelCollapsed(true)
+    setToolPanelCollapsed(current => {
+      traceSetterCall("setToolPanelCollapsed", current, true, "mobile layout without tool panel")
+      return true
+    })
     return
   }
 
   if (workspacePrimary) {
-    traceSetterCall(
-      "setToolPanelCollapsed",
-      toolPanelCollapsed,
-      true,
-      "workspacePrimary true"
-    )
-    setToolPanelCollapsed(true)
+    setToolPanelCollapsed(current => {
+      traceSetterCall("setToolPanelCollapsed", current, true, "workspacePrimary true")
+      return true
+    })
     return
   }
 
   if (toolPanelAvailableForView) {
-    traceSetterCall(
-      "setToolPanelCollapsed",
-      toolPanelCollapsed,
-      false,
-      "toolPanelAvailableForView true"
-    )
-    setToolPanelCollapsed(false)
+    setToolPanelCollapsed(current => {
+      traceSetterCall("setToolPanelCollapsed", current, false, "toolPanelAvailableForView true")
+      return false
+    })
   }
 }, [
   activeView,
@@ -870,8 +861,7 @@ useEffect(() => {
   mobileConfiguration,
   mobileNavigationSelected,
   workspacePrimary,
-  toolPanelAvailableForView,
-  toolPanelCollapsed
+  toolPanelAvailableForView
 ])
 const plannerReviewedFlashcardsRef = useRef<Set<string>>(new Set())
 const plannerCompletedActivityIdsRef = useRef<Set<string>>(new Set())
@@ -1279,13 +1269,16 @@ async function beginStudy(nextView = "learning_home", moduleId = approvalModuleI
   const token = sessionData.session?.access_token
   if (!token) throw new Error("Please sign in again to enter Study Mode.")
 
+  const preparation = await inventoryControlRef.current?.confirmEntry()
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_API_URL}/projects/${projectId}${moduleId ? `/modules/${encodeURIComponent(moduleId)}` : ""}/begin_study`,
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${token}`
-      }
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: preparation ? JSON.stringify(preparation) : undefined
     }
   )
 
@@ -1327,7 +1320,7 @@ async function beginStudy(nextView = "learning_home", moduleId = approvalModuleI
     "learning_home",
     "beginStudy completed"
   )
-  handleSidebarNavigation(nextView, true)
+  handleSidebarNavigation("learning_home", true)
 }
 
 const loaderMessages = {
@@ -3222,6 +3215,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
@@ -3379,6 +3373,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
@@ -3387,7 +3382,8 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
 
             topics: finalTopics,
 
-            num_cards: effectiveNumCards || 10
+            num_cards: effectiveNumCards || 10,
+            language: i18n.language.startsWith("it") ? "Italian" : "English"
 
           })
         }
@@ -3988,17 +3984,25 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
     return s
   }
 
+  const [submittingQuiz, setSubmittingQuiz] = useState(false)
+  const quizSubmitInFlight = useRef(false)
+
   async function submitQuiz() {
-    if (!quiz || !Array.isArray(quiz)) {
-      console.error("❌ quiz non valido:", quiz)
+    if (quizSubmitInFlight.current || finished) return
+    const submissionError = (detail: string) => setGenerationError(`${i18n.language.startsWith("it") ? "Impossibile consegnare il quiz" : "Could not submit quiz"}: ${detail}`)
+    if (!quiz || !Array.isArray(quiz) || quiz.length === 0) {
+      submissionError(i18n.language.startsWith("it") ? "Nessuna domanda disponibile." : "No questions available.")
       return
     }
 
     if (!answers || typeof answers !== "object") {
-      console.error("❌ answers non valide:", answers)
+      submissionError(i18n.language.startsWith("it") ? "Risposte non disponibili." : "Answers unavailable.")
       return
     }
     
+    quizSubmitInFlight.current = true
+    setSubmittingQuiz(true)
+    setGenerationError("")
     try {
         // 1. CALCOLO UNA VOLTA SOLA (answersArray e attemptsArray)
         const actualDurationSeconds = Math.max(0, Number(timeLeft || 0))
@@ -4045,32 +4049,26 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
         })
 
         // 🧠 genera un quiz_id consistente
-        const quizId = quiz?.[0]?.quiz_id || projectId
+        const submissionQuizId = quizId || quiz?.[0]?.quiz_id
+        if (!submissionQuizId) throw new Error(i18n.language.startsWith("it") ? "ID del quiz mancante. Le risposte sono ancora nella pagina." : "Quiz ID is missing. Your answers remain on this page.")
 
         const { data } = await supabase.auth.getSession()
         const token = data.session?.access_token
         const userId = data.session?.user?.id
 
-        if (!userId) {
-          console.error("❌ userId mancante")
-          return
+        if (!userId || !token) {
+          throw new Error(i18n.language.startsWith("it") ? "Sessione scaduta. Accedi di nuovo per salvare." : "Session expired. Please sign in again to save.")
         }
 
         const topicsUsed = quiz
           .map(q => q.topic || q.title)
           .filter(Boolean)
 
-        const mainTopic =
-          topicsUsed.length === 1
-            ? normalizeTopic(topicsUsed[0])
-            : (
-                extractTopicNames(selectedTopics).join(", ")
-                || "General"
-              )
+        const mainTopic = quizAttemptTopic(answersArray.map(answer => answer.topic))
 
         const attemptsArray = [
           {
-            quiz_id: quizId,
+            quiz_id: submissionQuizId,
             score: calculateScore(),
             user_id: userId, // 🔥 FIX
             total_questions: quiz.length, // 🔥 FIX
@@ -4087,10 +4085,8 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
 
         if (error) {
           console.error("❌ Supabase error:", error);
-          return;
+          throw new Error(`Supabase${error.code ? ` (${error.code})` : ""}: ${error.message}`);
         }
-
-        await loadResults(projectId)
 
         
 
@@ -4101,21 +4097,21 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
         console.log("🧪 ANSWERS:", answers);
         console.log("🧪 ANSWERS ARRAY:", answersArray);
         console.log("📦 PAYLOAD:", {
-          quiz_id: quizId,
+          quiz_id: submissionQuizId,
           answers: answersArray
         });
         console.log("🧠 TOPICS USED:", topicsUsed);
         console.log("🧠 MAIN TOPIC:", mainTopic);
 
         // 🚀 invio al backend
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/save_quiz_attempt`, {
+        const saveResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/save_quiz_attempt`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
-            quiz_id: quizId,
+            quiz_id: submissionQuizId,
             project_id: projectId,
             score: calculateScore(),
             total_questions: quiz.length,
@@ -4125,11 +4121,17 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
           })
         });
 
+        const saveResult = await saveResponse.json().catch(() => null)
+        if (!saveResponse.ok || saveResult?.status !== "saved") {
+          throw new Error(`Save answers (HTTP ${saveResponse.status}): ${typeof saveResult?.detail === "string" ? saveResult.detail.slice(0, 300) : "Server did not confirm saving."}`)
+        }
+
         // 4. REFRESH
         
         console.log("✅ Submit e Refresh completati con successo");
 
         setFinished(true)
+        await loadResults(projectId)
         await completeLearningSession(quizLearningSessionIdRef.current, "completed")
         quizLearningSessionIdRef.current = null
         await loadQuizStats(projectId) // 🔥 QUI
@@ -4185,6 +4187,10 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
         
       } catch (err) {
           console.error("❌ CRASH nella funzione submitQuiz:", err);
+          submissionError(err instanceof Error ? err.message : "Unexpected error")
+      } finally {
+          quizSubmitInFlight.current = false
+          setSubmittingQuiz(false)
       }
   }
 
@@ -4288,6 +4294,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
         <div>{generationError}</div>
         <button type="button" onClick={() => setGenerationError("")} style={{ marginTop: 10, cursor: "pointer", color: "inherit", background: "transparent", border: "1px solid currentColor", borderRadius: 6, padding: "6px 12px" }}>{i18n.t("generationErrors.dismiss")}</button>
       </div>}
+      <StudyInventoryControl onStatus={setInventoryStatus} ref={inventoryControlRef} projectId={projectId || ""} studying={projectStudyMode === "learning"} italian={i18n.language.startsWith("it")} difficulty={difficulty} style={questionStyle} onPreferences={p => { setDifficulty(p.quiz_difficulty); setQuestionStyle(p.quiz_style) }} />
       <StudyModeGate
         open={Boolean(pendingStudyView)}
         activity={studyActivityLabel(pendingStudyView || "") || "studying"}
@@ -4347,6 +4354,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
       </div>}
       <div inert={Boolean(projectLoadPhase)} style={{ display: "contents" }}>
       <Sidebar
+        inventoryStatus={projectStudyMode === "learning" ? inventoryStatus : null}
         uploadNotice={uploadNotice}
         uploadInProgress={uploadWorkflowActive}
         onDismissUploadNotice={() => setUploadNotice("")}
@@ -4497,6 +4505,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
 
       {!mobileHome && !mobileConfiguration && (
       <Workspace
+        studyMaterialCard={projectStudyMode === "learning" ? <StudyMaterialCard status={inventoryStatus} italian={i18n.language.startsWith("it")} onPreferences={() => inventoryControlRef.current?.openPreferences()} /> : null}
         key={quizId}
         activeView={activeView}
         setActiveView={navigateWorkspace}
@@ -4512,6 +4521,7 @@ async function generateQuiz(overrides: LearningGenerationOverrides = {}) {
         selectAnswer={selectAnswer}
         finished={finished}
         started={started}
+        submittingQuiz={submittingQuiz}
         submitQuiz={submitQuiz}
         generatingQuiz={generatingQuiz}
         expanded={expanded}

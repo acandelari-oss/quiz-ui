@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 
 export default function Workspace({
+studyMaterialCard = null as React.ReactNode,
 
 activeView,
 setActiveView,
@@ -73,6 +74,7 @@ selectAnswer,
 finished,
 started,
 submitQuiz,
+submittingQuiz = false,
 score,
 generatingQuiz,
 expanded,
@@ -820,6 +822,7 @@ return (
 
     !projectId && !canRenderWithoutProject ? (
       <DashboardHome
+        studyMaterialCard={studyMaterialCard}
         translate={translate}
         hasProject={false}
         projectName={projectName}
@@ -1055,6 +1058,7 @@ return (
   <>
     {activeView === "learning_home" && (
       <DashboardHome
+        studyMaterialCard={studyMaterialCard}
         translate={translate}
         hasProject={true}
         projectName={projectName}
@@ -1775,6 +1779,7 @@ return (
               selectAnswer={selectAnswer}
               finished={finished}
               started={started}
+              submittingQuiz={submittingQuiz}
               submitQuiz={submitQuiz}
               expanded={expanded}
               setExpanded={setExpanded}
@@ -1896,6 +1901,9 @@ return (
 
             const stats = quizStats?.[q.id]
 
+            const difficultyKey = ({ easy: "Easy", medium: "Medium", hard: "Hard" } as Record<string, string>)[String(q.difficulty || "").toLowerCase()]
+            const styleKey = ({ exam: "Exam", reasoning: "Reasoning", balanced: "Balanced" } as Record<string, string>)[String(q.question_style || "").toLowerCase()]
+
             
             
             return (
@@ -1924,6 +1932,11 @@ return (
 
                   <div style={{ fontSize: 12, color: "#9ca3af" }}>
                     {q.num_questions} {translate('stats.questions')}
+                  </div>
+
+                  <div style={{ fontSize: 12, color: "#9ca3af", marginTop: 4, display: "flex", gap: "4px 12px", flexWrap: "wrap" }}>
+                    <span>{translate('stats.Difficulty')}: {translate(`stats.${difficultyKey || "Not recorded"}`)}</span>
+                    <span>{translate('stats.Question style')}: {translate(`stats.${styleKey || "Not recorded"}`)}</span>
                   </div>
 
                   {stats && (
@@ -3579,6 +3592,7 @@ function StudyActivityCards({ translate, hasProject, onLaunch }: any) {
 }
 
 function DashboardHome({
+  studyMaterialCard,
   translate,
   hasProject,
   projectName,
@@ -3776,6 +3790,7 @@ function DashboardHome({
               <p style={dashboardMutedText}>{translate("stats.No recent activity yet")}</p>
             )}
           </section>
+          {studyMaterialCard}
         </>
       )}
       <style jsx>{`

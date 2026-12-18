@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { shellHeaderCell } from "./layoutStyles";
 
 export default function Sidebar({ 
+  inventoryStatus,
   uploadNotice,
   uploadInProgress,
   onDismissUploadNotice,
@@ -299,7 +300,7 @@ export default function Sidebar({
           alt=""
           width={24}
           height={24}
-        /> {!compactMode && translate('stats.Generate flashcards')}
+        /> {!compactMode && <span style={{ whiteSpace: "nowrap" }}>{translate('stats.Generate flashcards')}{inventoryStatus?.enabled && <small style={{ display: "block", color: "#22c55e", fontSize: 11, fontWeight: 400, marginTop: 3 }}>{Number(inventoryStatus.pools?.find((p: any) => p.activity === "flashcards")?.available || 0)} {i18n.language.startsWith("it") ? "disponibili" : "available"}</small>}</span>}
       </div>
 
   
@@ -344,7 +345,7 @@ export default function Sidebar({
           alt=""
           width={24}
           height={24}
-        /> {!compactMode && translate('stats.Generate quiz')}
+        /> {!compactMode && <span style={{ whiteSpace: "nowrap" }}>{translate('stats.Generate quiz')}{inventoryStatus?.enabled && <small style={{ display: "block", color: "#22c55e", fontSize: 11, fontWeight: 400, marginTop: 3 }}>{Number(inventoryStatus.pools?.find((p: any) => p.activity === "quiz")?.available || 0)} {i18n.language.startsWith("it") ? "disponibili" : "available"}</small>}</span>}
       </div>
 
       <div
@@ -759,6 +760,7 @@ function navItemStyle(active: boolean, compact: boolean): React.CSSProperties {
     minHeight: compact ? 44 : 42,
     padding: compact ? "8px 0" : "8px 10px",
     color: active ? "#22c55e" : "#e5e7eb",
+    fontSize: 14,
     fontWeight: active ? 700 : 400,
     background: active ? "rgba(34, 197, 94, 0.08)" : "transparent",
     boxSizing: "border-box"
